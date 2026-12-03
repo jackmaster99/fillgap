@@ -1,0 +1,15 @@
+{
+  "name": "fillgap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FillGap: what did your Solana swaps really cost? Each fill vs the market arrival price. Data by CoinGecko API.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "report": "node scripts/report.mjs",
+    "snapshot": "node scripts/report.mjs --demo",
+    "serve": "python3 -m http.server 8080 -d docs"
+  }
+}

@@ -4,7 +4,7 @@ import { WSOL, USDC, USDT, parseSwap, pickReference, computeCost, confidence, to
 
 export const GT = 'https://api.geckoterminal.com/api/v2';
 const envRpc = (typeof process !== 'undefined' && process.env && process.env.SOLANA_RPC_URL) || null;
-export const RPCS = envRpc ? [envRpc] : ['https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com'];
+export const RPCS = envRpc ? [envRpc] : ['https://solana-rpc.publicnode.com', 'https://api.zan.top/solana-mainnet', 'https://api.mainnet-beta.solana.com'];
 // SOL reference pool: Orca SOL/USDC whirlpool (deepest real SOL/USDC volume on GeckoTerminal).
 // Pinned because the token's largest "reserve" pools on Solana include idle pools with inflated reserves.
 export const SOL_REF_POOL = 'Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE';
@@ -20,13 +20,23 @@ export async function rpc(method, params, { rpcs = RPCS } = {}) {
     const url = rpcs[attempt % rpcs.length];
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) });
-      if (r.status === 429 || r.status >= 500) { lastErr = new Error('rpc ' + r.status); await sleep(800 * (attempt + 1)); continue; }
-      const j = await r.json();
+      let j = null;
+      try { j = await r.json(); } catch { j = null; }
+      if (r.status === 429 || r.status >= 500 || r.status === 401 || r.status === 403) {
+        lastErr = Object.assign(new Error((j && (j.error?.message || j.message)) || ('rpc ' + r.status)), { code: j?.error?.code ?? r.status });
+        await sleep(800 * (attempt + 1)); continue;
+      }
+      if (!j) { lastErr = new Error('rpc empty'); await sleep(500 * (attempt + 1)); continue; }
       if (j.error) {
         lastErr = Object.assign(new Error(j.error.message), { code: j.error.code });
-        if (j.error.code === -32015 || j.error.code === -32602) throw lastErr; // deterministic: wrong params/version
+        const msg = String(j.error.message || '').toLowerCase();
+        const blocked = j.error.code === 403 || j.error.code === 401 || /blocked|forbidden|personal token|unauthorized|too many requests|api key|not available/.test(msg);
+        // -32015 (tx version hint) and a real invalid-params -32602 should not be retried.
+        // "Request blocked" also comes back as -32602 on some public RPCs — fall through.
+        if ((j.error.code === -32015 || (j.error.code === -32602 && !blocked))) throw lastErr;
         await sleep(500 * (attempt + 1)); continue;
       }
+      if (!('result' in j)) { lastErr = new Error('rpc empty'); await sleep(500 * (attempt + 1)); continue; }
       return j.result;
     } catch (e) { if (e.code) throw e; lastErr = e; await sleep(600 * (attempt + 1)); }
   }

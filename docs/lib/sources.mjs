@@ -60,11 +60,13 @@ export const gtLog = [];
 export async function gt(path, { onWait } = {}) {
   if (gtCache.has(path)) return gtCache.get(path);
   for (let attempt = 0; attempt < 7; attempt++) {
-    const gap = 2200 - (Date.now() - lastGt);
+    const gap = 3500 - (Date.now() - lastGt);
     if (gap > 0) await sleep(gap);
     lastGt = Date.now();
-    const r = await fetch(GT + path, { headers: { accept: 'application/json;version=20230203' } });
-    if (r.status === 429) { const w = 8000 + attempt * 7000; onWait && onWait(w); await sleep(w); continue; }
+    let r;
+    try { r = await fetch(GT + path, { headers: { accept: 'application/json' } }); }
+    catch { r = { status: 429 }; } // in browsers a 429 arrives without CORS headers and surfaces as a network error
+    if (r.status === 429) { const w = 10000 + attempt * 8000; onWait && onWait(w); await sleep(w); continue; }
     if (r.status === 404) { gtCache.set(path, null); return null; }
     if (!r.ok) { await sleep(2000); continue; }
     const j = await r.json();

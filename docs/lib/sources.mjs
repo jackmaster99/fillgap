@@ -22,9 +22,13 @@ export async function rpc(method, params, { rpcs = RPCS } = {}) {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) });
       if (r.status === 429 || r.status >= 500) { lastErr = new Error('rpc ' + r.status); await sleep(800 * (attempt + 1)); continue; }
       const j = await r.json();
-      if (j.error) { lastErr = new Error(j.error.message); await sleep(500 * (attempt + 1)); continue; }
+      if (j.error) {
+        lastErr = Object.assign(new Error(j.error.message), { code: j.error.code });
+        if (j.error.code === -32015 || j.error.code === -32602) throw lastErr; // deterministic: wrong params/version
+        await sleep(500 * (attempt + 1)); continue;
+      }
       return j.result;
-    } catch (e) { lastErr = e; await sleep(600 * (attempt + 1)); }
+    } catch (e) { if (e.code) throw e; lastErr = e; await sleep(600 * (attempt + 1)); }
   }
   throw lastErr;
 }
@@ -35,7 +39,18 @@ export async function recentSignatures(wallet, limit = 40) {
 }
 
 export async function getTx(sig) {
-  return rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+  // Newer transaction versions exist; ask for v0 first and follow the node's hint if it needs a higher version.
+  let version = 0;
+  for (let i = 0; i < 3; i++) {
+    try {
+      return await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: version, commitment: 'confirmed' }]);
+    } catch (e) {
+      const m = e.code === -32015 && /maxSupportedTransactionVersion\W+(\d+)/.exec(e.message);
+      if (!m) throw e;
+      version = Number(m[1]);
+    }
+  }
+  throw new Error('unsupported transaction version');
 }
 
 // ---------- GeckoTerminal (keyless, ~10 calls/min shared per IP) ----------

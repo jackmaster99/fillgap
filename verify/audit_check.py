@@ -1,12 +1,12 @@
 """Audit hand check #2 (independent of FillGap code).
 Raw Solana RPC (encoding=json) for balance deltas; candles from the CoinGecko *Pro* onchain API
 (pro-api.coingecko.com, different host from the keyless GeckoTerminal calls the app makes).
-Key is read from env file, never printed."""
+Key is read from the COINGECKO_API_KEY env var, never printed."""
 import json, os, sys, time, urllib.request
 W = 'CiNxknJj1E57wfWv7P1vR7mYg7yJ5BuTS6nr5i1AQ728'
 RPC = 'https://solana-rpc.publicnode.com'
-env = dict(l.strip().split('=', 1) for l in open('/home/box/secrets/coingecko.env') if '=' in l)
-KEY = env['COINGECKO_API_KEY'].strip('"\''); BASE = env.get('COINGECKO_BASE_URL', 'https://pro-api.coingecko.com/api/v3').strip('"\'').rstrip('/')
+KEY = os.environ['COINGECKO_API_KEY']  # export it in your shell; never commit it
+BASE = os.environ.get('COINGECKO_BASE_URL', 'https://pro-api.coingecko.com/api/v3').rstrip('/')
 def rpc(m, p):
     r = urllib.request.Request(RPC, json.dumps({'jsonrpc':'2.0','id':1,'method':m,'params':p}).encode(), {'content-type':'application/json'})
     return json.load(urllib.request.urlopen(r))['result']

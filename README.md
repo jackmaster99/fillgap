@@ -22,13 +22,13 @@ Traders see the quote, not the fill. Aggregators, Telegram bots and trading term
 3. **Arrival price.** The **open** of the 1-minute candle that contains the block time, i.e. the market price at the start of that minute, before your trade. (A mid or close would include your own fill and understate your cost.) No candle that minute → last close before it, flagged. No minute data → hourly candle, flagged low confidence. Nothing within 6 candles → **unpriced, left out of totals**.
 4. **One frame: USDC.** USDC and USDT are valued at the US$1.00 peg. SOL = SOL/USDC pool price. A SOL-quoted token = its price in SOL × SOL/USDC at the same minute. This avoids mixing GeckoTerminal's smoothed USD series with pool prices (we measured a 0.2–0.5% difference, larger than many swap costs).
 5. **Cost.** `cost = given × P_given − received × P_received` at arrival prices; `bps = cost / given value × 10,000`. Positive = you paid more than the market. The **minute range** is the cost if the market had been anywhere between both candles' low and high; if it crosses zero, the gap is within normal noise.
-6. **Confidence.** *High* only with 1-minute candles that contain the tx, both pools ≥ US$150k and a calm minute (range ≤ 1%). Hourly candles, pools < US$50k or a range > 3% → *low*. In between → *medium*. Totals show all priced swaps and the high-confidence subtotal.
+6. **Confidence.** *High* only with 1-minute candles that contain the tx, both pools ≥ US$150k and a calm minute (range ≤ 1%). Hourly candles, pools < US$50k or a range > 3% → *low*. In between → *medium*. **Headline totals add only medium- and high-confidence swaps**; low-confidence rows stay visible (struck through) and unpriced rows are listed with the reason. The high-confidence subtotal is shown next to it.
 
 Every row links to the **Solscan** transaction and the **GeckoTerminal** pools used for its price.
 
 ## Hand check (demo wallet)
 
-Demo wallet: [`9iiWVq2N5H481BrcZeJuDXfxJpKNBrw42CpgjqsZx6Ww`](https://solscan.io/account/9iiWVq2N5H481BrcZeJuDXfxJpKNBrw42CpgjqsZx6Ww), an active wallet trading BONK, JUP, MEW, PYTH, PENGU and others through an aggregator. The demo button shows a snapshot (`docs/data/demo.json`, generated 3 Dec 2026 by `npm run snapshot`, same code as the app) and offers a live re-run.
+Demo wallet: [`9iiWVq2N5H481BrcZeJuDXfxJpKNBrw42CpgjqsZx6Ww`](https://solscan.io/account/9iiWVq2N5H481BrcZeJuDXfxJpKNBrw42CpgjqsZx6Ww), an active wallet trading BONK, JUP, MEW, PYTH, PENGU and others through an aggregator. The demo button shows a snapshot (`docs/data/demo.json`, generated 3 Dec 2026 21:06 UTC-3 by `npm run snapshot`, same code as the app: 16 swaps, all priced, hidden cost US$1.03 on US$627 = 16.4 bps; high-confidence subtotal 12 swaps, 24.9 bps) and offers a live re-run.
 
 Three swaps were recomputed **independently** with `verify/manual_check.py` (plain Python, raw RPC `json` encoding, candles fetched by hand, no FillGap code). Results match the app to the cent:
 
@@ -61,7 +61,7 @@ Calls are cached and spaced (~10/min public limit, with back-off on 429). Attrib
 FillGap is built on Solana onchain data, read through public JSON-RPC (publicnode, mainnet-beta fallback), with no indexer in between:
 
 - `getSignaturesForAddress` to list the wallet's recent transactions.
-- `getTransaction` (`jsonParsed`, `maxSupportedTransactionVersion: 0`) for `preTokenBalances` / `postTokenBalances`, `preBalances` / `postBalances`, `fee`, inner instructions (Jito tips) and address-lookup-table accounts.
+- `getTransaction` (`jsonParsed`, `maxSupportedTransactionVersion: 0`, following the node's hint for newer versions such as v1) for `preTokenBalances` / `postTokenBalances`, `preBalances` / `postBalances`, `fee`, inner instructions (Jito tips) and address-lookup-table accounts.
 - The chain is the source of truth for what was given and received; GeckoTerminal only supplies the market reference.
 
 ## Run it
@@ -78,7 +78,8 @@ No dependencies, no build step, no key. `.env.example` lists the optional `SOLAN
 
 ## Known limits
 
-- Public API limits: a wallet with many distinct tokens can take 1–2 minutes; the app waits and tells you.
+- Public API limits (~10 calls/min per IP, shared): a wallet with many distinct tokens can take 1–3 minutes; the app paces calls, backs off on 429 and tells you. In a browser a 429 arrives without CORS headers, so network errors are treated as rate limits.
+- Fresh launchpad tokens (pump.fun etc.) often have no pool with ≥ US$5k liquidity, or only a tiny one: those swaps are listed as unpriced or low-confidence and kept out of the total, by design. Tested live on a sniper wallet: 14 swaps, 12 unpriced, 2 low-confidence, 0 counted.
 - Recent history only (last 25 transactions in the app). Very active bots will show only minutes of activity.
 - Minute candles are coarse for fast markets: the minute range is shown next to each cost and most single swaps sit inside it. The average over many swaps is the meaningful number.
 - If your trade is large for the reference pool, that pool's candle already includes your impact.

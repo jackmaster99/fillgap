@@ -72,7 +72,7 @@ export async function gt(path, { onWait } = {}) {
     gtCache.set(path, j);
     return j;
   }
-  throw new Error('GeckoTerminal rate limit, try again in a minute');
+  throw Object.assign(new Error('GeckoTerminal rate limit, try again in a minute'), { rateLimited: true });
 }
 
 /** Token metadata + the reference pool (highest 24h volume pool with real liquidity). */
@@ -182,7 +182,7 @@ export async function analyzeWallet(wallet, { limit = 40, progress = () => {}, o
   if (!mints.includes(WSOL) && mints.length) mints.push(WSOL); // SOL price chains most token quotes
   for (const m of mints) {
     progress({ step: 'pool', sym: tokens.get(m)?.symbol || m.slice(0, 4) });
-    try { pools.set(m, await refPool(m, opts)); } catch { pools.set(m, null); }
+    try { pools.set(m, await refPool(m, opts)); } catch (e) { pools.set(m, null); if (typeof console !== 'undefined') console.warn('pool error', m, e && e.message); }
   }
   let k = 0;
   for (const r of rows) {
@@ -196,7 +196,7 @@ export async function analyzeWallet(wallet, { limit = 40, progress = () => {}, o
         r.cost = computeCost(r.swap, g.ref, v.ref);
         r.conf = confidence(g.ref, v.ref, g.pool, v.pool, r.cost);
       } else r.unpricedReason = g.why || v.why;
-    } catch (e) { r.unpricedReason = 'price_error'; }
+    } catch (e) { r.unpricedReason = e && e.rateLimited ? 'rate_limited' : 'price_error'; if (typeof console !== 'undefined') console.warn('price error', r.swap.signature, e && e.message); }
   }
   return {
     wallet, generatedAt: new Date().toISOString(), rows, skipped, totals: totals(rows),

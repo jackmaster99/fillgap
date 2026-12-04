@@ -198,24 +198,31 @@ export function confidence(refGiven, refRecv, poolGiven, poolRecv, cost) {
   return { level: ['low', 'medium', 'high'][level], reasons: [...new Set(reasons)] };
 }
 
-/** Totals over priced swaps only. Unpriced swaps are counted, never guessed. */
+/**
+ * Totals. Headline numbers add only swaps priced with medium or high confidence.
+ * Low-confidence swaps are shown row by row but kept out of the headline, and unpriced swaps are
+ * counted, never guessed.
+ */
 export function totals(rows) {
   const priced = rows.filter(r => r.cost);
-  const sum = (f) => priced.reduce((a, r) => a + f(r), 0);
-  const volume = sum(r => r.cost.givenUsd);
-  const cost = sum(r => r.cost.costUsd);
+  const used = priced.filter(r => !r.conf || r.conf.level !== 'low');
+  const agg = (list) => {
+    const vol = list.reduce((a, r) => a + r.cost.givenUsd, 0);
+    const cost = list.reduce((a, r) => a + r.cost.costUsd, 0);
+    return { swaps: list.length, volumeUsd: vol, costUsd: cost, bps: vol > 0 ? (cost / vol) * 1e4 : null };
+  };
+  const head = agg(used);
   const fees = rows.reduce((a, r) => a + (r.swap ? r.swap.networkFeeSol + r.swap.tipSol : 0), 0);
-  const highConf = priced.filter(r => r.conf && r.conf.level === 'high');
-  const hcVol = highConf.reduce((a, r) => a + r.cost.givenUsd, 0);
-  const hcCost = highConf.reduce((a, r) => a + r.cost.costUsd, 0);
   return {
     swaps: rows.length,
     priced: priced.length,
+    counted: used.length,
+    lowConf: priced.length - used.length,
     unpriced: rows.length - priced.length,
-    volumeUsd: volume,
-    costUsd: cost,
-    bps: volume > 0 ? (cost / volume) * 1e4 : null,
-    highConf: { swaps: highConf.length, volumeUsd: hcVol, costUsd: hcCost, bps: hcVol > 0 ? (hcCost / hcVol) * 1e4 : null },
+    volumeUsd: head.volumeUsd,
+    costUsd: head.costUsd,
+    bps: head.bps,
+    highConf: agg(priced.filter(r => r.conf && r.conf.level === 'high')),
     networkAndTipSol: fees,
   };
 }

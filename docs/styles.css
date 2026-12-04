@@ -84,3 +84,4 @@ table#rows{width:100%;border-collapse:collapse;font-size:13px}
 .skipped ul{columns:2;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .snap{color:var(--amber)}
 @media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.skipped ul{columns:1}}
+#rows tr.lowc td{opacity:.7}#rows tr.lowc td.cost{text-decoration:line-through dotted var(--mute)}

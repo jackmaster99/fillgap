@@ -75,13 +75,14 @@ test('confidence: hourly candle and thin pool are low', () => {
   assert.equal(confidence(m, pegRef(), { reserveUsd: 20_000 }, null, null).level, 'low');
 });
 
-test('totals only add priced swaps and weight bps by volume', () => {
+test('totals: headline = medium+high, volume-weighted; low and unpriced kept out', () => {
   const rows = [
     { swap: { networkFeeSol: 0.001, tipSol: 0 }, cost: { givenUsd: 100, costUsd: 1 }, conf: { level: 'high' } },
-    { swap: { networkFeeSol: 0.001, tipSol: 0.001 }, cost: { givenUsd: 300, costUsd: 1 }, conf: { level: 'low' } },
+    { swap: { networkFeeSol: 0.001, tipSol: 0 }, cost: { givenUsd: 300, costUsd: 1 }, conf: { level: 'medium' } },
+    { swap: { networkFeeSol: 0.001, tipSol: 0.001 }, cost: { givenUsd: 50, costUsd: -8 }, conf: { level: 'low' } },
     { swap: { networkFeeSol: 0.001, tipSol: 0 }, unpricedReason: 'no_candle' },
   ];
   const t = totals(rows);
-  assert.equal(t.priced, 2); assert.equal(t.unpriced, 1);
-  near(t.bps, 50); near(t.highConf.bps, 100); near(t.networkAndTipSol, 0.004);
+  assert.equal(t.priced, 3); assert.equal(t.counted, 2); assert.equal(t.lowConf, 1); assert.equal(t.unpriced, 1);
+  near(t.volumeUsd, 400); near(t.bps, 50); near(t.highConf.bps, 100); near(t.networkAndTipSol, 0.005);
 });

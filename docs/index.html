@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FillGap · quanto suas trocas na Solana custaram de verdade</title>
 <meta name="description" content="FillGap compares each Solana swap of a wallet with the market arrival price and totals the hidden cost. Data by CoinGecko API.">
+<meta property="og:title" content="FillGap: what did your Solana swaps really cost?">
+<meta property="og:description" content="Compares each swap with the market price at the minute it happened. Data by CoinGecko API.">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0d'/%3E%3Cpath d='M7 22h7M18 10h7' stroke='%23d4af37' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M14 22l4-12' stroke='%23c9cbd3' stroke-width='2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
 </head>
@@ -12,7 +14,7 @@
 <header class="top">
   <a class="brand" href="#"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#16161d"/><path d="M7 22h7M18 10h7" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/><path d="M14 22l4-12" stroke="#c9cbd3" stroke-width="2" stroke-dasharray="2 2"/></svg><span>Fill<b>Gap</b></span></a>
   <nav><a href="#report" data-i="navReport"></a><a href="#method" data-i="navMethod"></a><a href="https://github.com/jackmaster99/fillgap" target="_blank" rel="noopener">GitHub</a></nav>
-  <div class="lang"><button data-lang="pt" class="on">PT</button><button data-lang="en">EN</button></div>
+  <div class="lang" role="group" aria-label="Language / Idioma"><button data-lang="pt" class="on">PT</button><button data-lang="en">EN</button></div>
 </header>
 <main>
   <section class="hero">
@@ -20,7 +22,7 @@
     <h1 data-i="h1" data-html></h1>
     <p class="sub" data-i="sub"></p>
     <form class="ask" id="ask">
-      <input id="wallet" autocomplete="off" spellcheck="false" data-ph="ph">
+      <input id="wallet" autocomplete="off" spellcheck="false" data-ph="ph" aria-label="Solana wallet address">
       <button id="go" type="submit" data-i="go"></button>
       <button id="demo" type="button" class="ghost" data-i="demo"></button>
     </form>
@@ -34,7 +36,7 @@
     <div class="stats" id="stats"></div>
     <div class="verdict" id="verdict"></div>
     <div class="tablewrap"><table id="rows"><thead><tr>
-      <th data-i="thWhen"></th><th data-i="thSwap"></th><th data-i="thGiven"></th><th data-i="thRecv"></th><th data-i="thCost"></th><th data-i="thBand"></th><th data-i="thConf"></th><th data-i="thSrc"></th>
+      <th scope="col" data-i="thWhen"></th><th scope="col" data-i="thSwap"></th><th scope="col" data-i="thGiven"></th><th scope="col" data-i="thRecv"></th><th scope="col" data-i="thCost"></th><th scope="col" data-i="thBand"></th><th scope="col" data-i="thConf"></th><th scope="col" data-i="thSrc"></th>
     </tr></thead><tbody></tbody></table></div>
     <details class="skipped" id="skipped"></details>
   </section>

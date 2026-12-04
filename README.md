@@ -20,7 +20,7 @@ Traders see the quote, not the fill. Aggregators, Telegram bots and trading term
    - Anything that is not one asset out and one asset in (transfers, NFT, LP, 3+ assets) is **skipped and listed**, never estimated. Failed tx are skipped.
 2. **Pick a reference pool per token (GeckoTerminal).** The most traded pool in 24h with ≥ US$100k liquidity, paired with SOL, USDC or USDT. SOL is pinned to the Orca SOL/USDC whirlpool, because the largest-"reserve" SOL pools include idle pools with inflated reserves.
 3. **Arrival price.** The **open** of the 1-minute candle that contains the block time, i.e. the market price at the start of that minute, before your trade. (A mid or close would include your own fill and understate your cost.) No candle that minute → last close before it, flagged. No minute data → hourly candle, flagged low confidence. Nothing within 6 candles → **unpriced, left out of totals**.
-4. **One frame: USDC.** USDC and USDT are valued at the US$1.00 peg. SOL = SOL/USDC pool price. A SOL-quoted token = its price in SOL × SOL/USDC at the same minute. This avoids mixing GeckoTerminal's smoothed USD series with pool prices (we measured a 0.2–0.5% difference, larger than many swap costs).
+4. **One frame: USDC.** USDC and USDT are valued at the US$1.00 peg. SOL = SOL/USDC pool price. A SOL-quoted token = its price in SOL × SOL/USDC at the same minute. This avoids mixing GeckoTerminal's smoothed USD series with pool prices (in our tests the two series differed by 0.1–0.6%, larger than many swap costs).
 5. **Cost.** `cost = given × P_given − received × P_received` at arrival prices; `bps = cost / given value × 10,000`. Positive = you paid more than the market. The **minute range** is the cost if the market had been anywhere between both candles' low and high; if it crosses zero, the gap is within normal noise.
 6. **Confidence.** *High* only with 1-minute candles that contain the tx, both pools ≥ US$150k and a calm minute (range ≤ 1%). Hourly candles, pools < US$50k or a range > 3% → *low*. In between → *medium*. **Headline totals add only medium- and high-confidence swaps**; low-confidence rows stay visible (struck through) and unpriced rows are listed with the reason. The high-confidence subtotal is shown next to it.
 
@@ -41,6 +41,20 @@ Three swaps were recomputed **independently** with `verify/manual_check.py` (pla
 What the check also showed: three USDC → BONK buys in the same minute cost 44.7, 44.9 and 45.8 bps (consistent), and in the SOL → JUP case the user's trade was the only trade in that JUP/SOL minute. A mid-candle reference would have halved that cost to ~15 bps, which is why FillGap uses the arrival price (open).
 
 These three swaps are also the unit-test fixtures (`tests/fixtures/*.json`, real mainnet transactions and real candles).
+
+## Independent re-check (second wallet)
+
+A second wallet (an automated JUP trader, `CiNxknJj…`) was re-computed with a separate Python script that does not import any FillGap code ([`verify/audit_check.py`](verify/audit_check.py), output in `verify/audit_check.out.json`). It reads raw RPC balances and CoinGecko Pro `/onchain` candles. Three swaps, same cost as the app to the second decimal:
+
+| Swap | Direction | Re-computed | App |
+|---|---|---|---|
+| `2R3y4p6Y…` | 500 USDC → 2,103.66 JUP | 25.84 bps | 25.84 bps (high) |
+| `dVqhC9Db…` | 500 USDC → 2,177.32 JUP | 7.58 bps | 7.58 bps (high) |
+| `5SMHdPHR…` | 37,185 JUP → 8,667.27 USDC (sell) | −41.76 bps | −41.76 bps (medium, volatile candle) |
+
+Honest caveat from the same check: the cost depends on which pool is the reference. Using the deepest JUP/USDC pool (Meteora, $200k) instead of JUP/SOL × SOL/USDC moves these three swaps by +33, +33 and −47 bps. That is the size of the "market price" uncertainty in a fast minute, and it is why single swaps carry a minute band and a confidence level, and why the average over many swaps is the number to read.
+
+Edge cases checked against real transactions: Token-2022 (PYUSD, token program `Tokenz…`, 2,500 PYUSD matched GeckoTerminal's decoded trade exactly), a failed transaction (skipped as `failed_tx`), multi-hop/split routes (reported end to end from the wallet's balances, so they can differ from a single pool leg), SOL-native with fee and Jito tip, and tiny trades (fee and tip are shown separately, never mixed into the cost).
 
 ## How CoinGecko API is used
 
@@ -79,12 +93,13 @@ No dependencies, no build step, no key. `.env.example` lists the optional `SOLAN
 ## Known limits
 
 - Public API limits (~10 calls/min per IP, shared): a wallet with many distinct tokens can take 1–3 minutes; the app paces calls, backs off on 429 and tells you. In a browser a 429 arrives without CORS headers, so network errors are treated as rate limits.
-- Fresh launchpad tokens (pump.fun etc.) often have no pool with ≥ US$5k liquidity, or only a tiny one: those swaps are listed as unpriced or low-confidence and kept out of the total, by design. Tested live on a sniper wallet: 14 swaps, 12 unpriced, 2 low-confidence, 0 counted.
+- Fresh launchpad tokens (pump.fun etc.) often have no pool with ≥ US$5k liquidity, or only a tiny one: those swaps are listed as unpriced or low-confidence and kept out of the total, by design. Tested live on a wallet that buys fresh launches (judging by its pattern): 14 swaps, 12 unpriced, 2 low-confidence, 0 counted.
 - Recent history only (last 25 transactions in the app). Very active bots will show only minutes of activity.
 - Minute candles are coarse for fast markets: the minute range is shown next to each cost and most single swaps sit inside it. The average over many swaps is the meaningful number.
 - If your trade is large for the reference pool, that pool's candle already includes your impact.
 - USDC/USDT are assumed at US$1.00.
 - Multi-asset transactions (e.g. swap + transfer in one tx) are skipped rather than split.
+- The reference price depends on the pool picked (see the re-check above): expect tens of bps of uncertainty on a single swap in a fast minute.
 - Not financial advice. Read-only.
 
 ## Screenshots

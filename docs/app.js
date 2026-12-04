@@ -19,10 +19,10 @@ const I = {
     peg: 'USDC/USDT = US$ 1,00', hourly: 'candle de 1 h', gapW: 'sem negócio no minuto: último fechamento',
     lv: { high: 'alta', medium: 'média', low: 'baixa' },
     why: { coarse_candle: 'candle grosso', no_trade_in_candle: 'sem negócio no minuto', volatile_candle: 'minuto agitado', thin_liquidity: 'pouca liquidez', usd_converted: 'convertido em USD', inside_candle_range: 'dentro do ruído do minuto' },
-    unpriced: 'sem preço confiável, fora do total', unpricedWhy: { no_pool: 'nenhum pool com liquidez real (≥ US$ 5 mil)', rate_limited: 'API pública ocupada, rode de novo em 1 minuto', no_candle: 'sem candle nessa hora', price_error: 'erro ao buscar preço' },
+    unpriced: 'sem preço confiável, fora do total', unpricedWhy: { no_pool: 'sem pool com liquidez real (≥ US$ 5 mil) ou token não indexado', rate_limited: 'API pública ocupada, rode de novo em 1 minuto', no_candle: 'sem candle nessa hora', price_error: 'erro ao buscar preço' },
     skipped: (n) => `${n} transações que não são uma troca simples (ignoradas, não estimadas)`,
     skipWhy: { no_balance_change: 'sem mudança de saldo', multi_asset: 'mais de 2 ativos', not_a_swap: 'não é troca', failed_tx: 'falhou', rpc_error: 'erro de RPC', wallet_not_in_tx: 'carteira fora da tx', no_tx: 'tx não encontrada' },
-    st: { sigs: 'Buscando transações na Solana…', tx: (i, n) => `Lendo transação ${i} de ${n}…`, tokens: (n) => `Identificando ${n} tokens…`, pool: (s) => `Escolhendo o pool de referência de ${s}…`, price: (i, n) => `Buscando o preço de mercado da troca ${i} de ${n}…`, wait: (s) => `API pública ocupada, esperando ${s}s…`, done: 'Pronto.', noCount: 'Há trocas, mas nenhuma com preço de mercado confiável para somar (veja os motivos em cada linha).', bad: 'Endereço inválido.', none: 'Nenhuma troca simples nas últimas transações dessa carteira.' },
+    st: { sigs: 'Buscando transações na Solana…', tx: (i, n) => `Lendo transação ${i} de ${n}…`, tokens: (n) => `Identificando ${n} tokens…`, pool: (s) => `Escolhendo o pool de referência de ${s}…`, price: (i, n) => `Buscando o preço de mercado da troca ${i} de ${n}…`, wait: (s) => `API pública ocupada, esperando ${s}s…`, done: 'Pronto.', noCount: 'Há trocas, mas nenhuma com preço de mercado confiável para somar (veja os motivos em cada linha).', bad: 'Endereço inválido.', rate: 'A API pública (GeckoTerminal) está no limite de chamadas. Espere 1 minuto e rode de novo.', fail: 'Não deu para ler os dados agora. Tente de novo em instantes.', none: 'Nenhuma troca simples nas últimas transações dessa carteira.' },
     mTitle: 'Como o FillGap calcula',
     s1b: 'Lê a carteira', s1: 'Pega as transações recentes na Solana e, pelos saldos antes e depois, vê exatamente o que saiu e o que entrou.',
     s2b: 'Separa o que não é troca', s2: 'Taxa de rede e gorjeta Jito ficam à parte. Transferências, NFTs e operações com 3+ ativos são ignoradas, nunca estimadas.',
@@ -53,10 +53,10 @@ const I = {
     peg: 'USDC/USDT = US$1.00', hourly: '1-hour candle', gapW: 'no trade that minute: last close',
     lv: { high: 'high', medium: 'medium', low: 'low' },
     why: { coarse_candle: 'coarse candle', no_trade_in_candle: 'no trade that minute', volatile_candle: 'volatile minute', thin_liquidity: 'thin liquidity', usd_converted: 'USD converted', inside_candle_range: 'within minute noise' },
-    unpriced: 'no reliable price, left out of totals', unpricedWhy: { no_pool: 'no pool with real liquidity (≥ US$5k)', rate_limited: 'public API busy, run again in a minute', no_candle: 'no candle at that time', price_error: 'price fetch error' },
+    unpriced: 'no reliable price, left out of totals', unpricedWhy: { no_pool: 'no pool with real liquidity (≥ US$5k) or token not indexed', rate_limited: 'public API busy, run again in a minute', no_candle: 'no candle at that time', price_error: 'price fetch error' },
     skipped: (n) => `${n} transactions that are not a simple swap (ignored, not estimated)`,
     skipWhy: { no_balance_change: 'no balance change', multi_asset: '3+ assets', not_a_swap: 'not a swap', failed_tx: 'failed', rpc_error: 'RPC error', wallet_not_in_tx: 'wallet not in tx', no_tx: 'tx not found' },
-    st: { sigs: 'Fetching transactions from Solana…', tx: (i, n) => `Reading transaction ${i} of ${n}…`, tokens: (n) => `Identifying ${n} tokens…`, pool: (s) => `Picking the reference pool for ${s}…`, price: (i, n) => `Fetching the market price for swap ${i} of ${n}…`, wait: (s) => `Public API busy, waiting ${s}s…`, done: 'Done.', noCount: 'There are swaps, but none with a reliable market price to add up (see the reason on each row).', bad: 'Invalid address.', none: 'No simple swaps in this wallet\u2019s recent transactions.' },
+    st: { sigs: 'Fetching transactions from Solana…', tx: (i, n) => `Reading transaction ${i} of ${n}…`, tokens: (n) => `Identifying ${n} tokens…`, pool: (s) => `Picking the reference pool for ${s}…`, price: (i, n) => `Fetching the market price for swap ${i} of ${n}…`, wait: (s) => `Public API busy, waiting ${s}s…`, done: 'Done.', noCount: 'There are swaps, but none with a reliable market price to add up (see the reason on each row).', bad: 'Invalid address.', rate: 'The public API (GeckoTerminal) hit its call limit. Wait a minute and run again.', fail: 'Could not read the data right now. Please try again shortly.', none: 'No simple swaps in this wallet\u2019s recent transactions.' },
     mTitle: 'How FillGap calculates',
     s1b: 'Reads the wallet', s1: 'Fetches recent Solana transactions and, from balances before and after, sees exactly what left and what arrived.',
     s2b: 'Drops what is not a swap', s2: 'Network fee and Jito tip are kept apart. Transfers, NFTs and 3+ asset operations are ignored, never estimated.',
@@ -81,7 +81,7 @@ function applyLang() {
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
   document.querySelectorAll('[data-i]').forEach(el => { const v = T()[el.dataset.i]; if (typeof v === 'string') { if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v; } });
   document.querySelectorAll('[data-ph]').forEach(el => el.placeholder = T()[el.dataset.ph]);
-  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  document.querySelectorAll('.lang button').forEach(b => { b.classList.toggle('on', b.dataset.lang === lang); b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
   if (report) render(report);
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('fg-lang', lang); applyLang(); });
@@ -154,7 +154,7 @@ async function run(wallet) {
     report = rep; isSnapshot = false; render(rep); status(rep.rows.length ? T().st.done : T().st.none);
     history.replaceState(null, '', '?w=' + wallet);
     $('#report').scrollIntoView({ behavior: 'smooth' });
-  } catch (e) { status(String(e.message || e), true); }
+  } catch (e) { console.warn(e); status(e && e.rateLimited ? T().st.rate : T().st.fail, true); }
   finally { $('#go').disabled = $('#demo').disabled = false; }
 }
 
